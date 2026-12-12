@@ -1,5 +1,2 @@
-" set guioptions-=T
-" set guioptions-=L
-set macvim_skip_colorscheme=1
-set background=dark
-" colorscheme ir_ben
+set guifont=Liga\ SFMono\ Nerd\ Font:h14
+#set guifont=Mono\ Linear:h14

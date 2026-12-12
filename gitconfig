@@ -38,3 +38,7 @@
   changed = cyan bold
   untracked = yellow
   removed = red
+[commit]
+  verbose = true
+[branch]
+	sort = -committerdate

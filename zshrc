@@ -77,8 +77,6 @@ alias q="exit"
 alias wgup="wg-quick up wg0"
 alias wgdown="wg-quick down wg0"
 
-alias icat="kitty +kitten icat"
-
 function swap() {
   local TMPFILE=tmp.$$
   mv "$1" $TMPFILE && mv "$2" "$1" && mv $TMPFILE "$2"
@@ -101,11 +99,15 @@ export LANG=en_US.UTF-8
 
 export FZF_DEFAULT_COMMAND='rg --files'
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
 source $HOME/.cargo/env
-export CARGO_TARGET_DIR="$HOME/.target-cargo"
 export HOMEBREW_NO_AUTO_UPDATE=1
 
+#source /opt/homebrew/opt/chruby/share/chruby/chruby.sh
+#chruby_use "/Users/stepantubanov/.rubies/ruby-3.2.2"
+
 eval "$(starship init zsh)"
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
