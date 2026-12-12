@@ -3,111 +3,112 @@
 # -------------------------------------------------------------------
 
 HISTFILE=~/.zsh_history
-HISTSIZE=1000
-SAVEHIST=1000
+HISTSIZE=10000
+SAVEHIST=10000
 
-setopt no_bg_nice # don't nice background tasks
-setopt no_hup
 setopt no_list_beep
-setopt local_options # allow functions to have local options
-setopt local_traps # allow functions to have local traps
-setopt hist_verify
-setopt share_history # share history between sessions ???
-setopt extended_history # add timestamps to history
-setopt prompt_subst
-unsetopt correct
-setopt complete_in_word
 setopt ignore_eof
 
-setopt append_history # adds history
-setopt inc_append_history
-setopt share_history
-setopt hist_ignore_all_dups  # don't record dupes in history
+setopt hist_verify
+setopt inc_append_history_time
+setopt hist_ignore_all_dups
 setopt hist_reduce_blanks
+setopt extended_history
+setopt hist_ignore_space   # " cmd" stays out of history
 
-# don't expand aliases _before_ completion has finished
-#   like: git comm-[tab]
-setopt complete_aliases
+autoload -Uz compinit && compinit
+setopt complete_in_word
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 
+# Vi mode: Esc for command mode
+bindkey -v
+KEYTIMEOUT=1   # Esc switches modes after 10ms instead of 400ms
+
+# Backspace, Ctrl-W and Ctrl-U also delete text from before this insert
+bindkey -M viins '^?' backward-delete-char
+bindkey -M viins '^H' backward-delete-char
+bindkey -M viins '^W' backward-kill-word
+bindkey -M viins '^U' backward-kill-line
+
+# Keep a few emacs keys in insert mode
+bindkey -M viins '^A' beginning-of-line
+bindkey -M viins '^E' end-of-line
+bindkey -M viins '^K' kill-line
+
+# Command mode colors the text being edited; it's back to normal once run
+_vi_color() {
+  zle_highlight=(${zle_highlight:#default:*})
+  [[ $KEYMAP == vicmd && $1 != reset ]] && zle_highlight+=(default:fg=214)
+  zle -R
+}
+_vi_color_reset() { _vi_color reset }
+autoload -Uz add-zle-hook-widget
+add-zle-hook-widget keymap-select _vi_color
+add-zle-hook-widget line-init _vi_color_reset
+add-zle-hook-widget line-finish _vi_color_reset
+
+# Up/Down (and k/j in command mode) search history for lines starting
+# with what's typed
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+for km in viins vicmd; do
+  bindkey -M $km '^[[B' down-line-or-beginning-search
+  bindkey -M $km '^[OB' down-line-or-beginning-search
+done
+unset km
+bindkey -M viins '^[[A' up-line-or-beginning-search
+bindkey -M viins '^[OA' up-line-or-beginning-search
+bindkey -M vicmd 'j' down-line-or-beginning-search
+
+# At a continuation prompt (after "\" + Enter), Up/k pulls the earlier
+# lines back in so the whole command can be edited
+zstyle ':zle:up-line-or-beginning-search' edit-buffer yes
+
+# Pulling lines back in restarts editing in insert mode; when it was
+# done from command mode, return to command mode
+typeset -gi _vi_stay_cmd=0
+_vi_cmd_up() {
+  [[ -n $PREBUFFER ]] && _vi_stay_cmd=1
+  up-line-or-beginning-search
+}
+_vi_resume_cmd() {
+  (( _vi_stay_cmd )) || return
+  _vi_stay_cmd=0
+  zle vi-cmd-mode
+}
+zle -N _vi_cmd_up
+add-zle-hook-widget line-init _vi_resume_cmd
+bindkey -M vicmd 'k'    _vi_cmd_up
+bindkey -M vicmd '^[[A' _vi_cmd_up
+bindkey -M vicmd '^[OA' _vi_cmd_up
+
+unsetopt correct
 unsetopt correct_all
 
-# bindkey '^[^[[D' backward-word
-# bindkey '^[^[[C' forward-word
-# bindkey '^[[5D' beginning-of-line
-# bindkey '^[[5C' end-of-line
-# bindkey '^[[3~' delete-char
-# bindkey '^[^N' newtab
-# bindkey '^?' backward-delete-char
+# set title to current directory
+autoload -Uz add-zsh-hook
+_set_title() { print -Pn "\e]0;%~\a" }
+[[ $TERM == dumb ]] || add-zsh-hook precmd _set_title
 
-# source ~/.zsh/prompt.zsh
-
-case $TERM in
-  xterm*)
-    precmd () {print -Pn "\e]0;%~\a"}
-    ;;
-esac
-
-# Usage: git co**<TAB>
-# https://github.com/junegunn/fzf/wiki/Examples-(completion)
-_fzf_complete_git() {
-    ARGS="$@"
-    local branches
-    branches=$(git for-each-ref refs/heads/ --format='%(refname:short)')
-    if [[ $ARGS == 'git co'* ]]; then
-        _fzf_complete --reverse --multi -- "$@" < <(
-            echo $branches
-        )
-    else
-        eval "zle ${fzf_default_completion:-expand-or-complete}"
-    fi
-}
-
-_fzf_complete_git_post() {
-    awk '{print $1}'
-}
-
-# -------------------------------------------------------------------
-# Aliases
-# -------------------------------------------------------------------
-
-alias bi="bundle exec"
-alias pg="postgres -D /usr/local/var/postgres"
 alias q="exit"
 
-alias wgup="wg-quick up wg0"
-alias wgdown="wg-quick down wg0"
-
-function swap() {
-  local TMPFILE=tmp.$$
-  mv "$1" $TMPFILE && mv "$2" "$1" && mv $TMPFILE "$2"
+# decode a JWT's header and payload from stdin
+jwtd() {
+  jq -R 'split(".") | .[0:2] | map(gsub("-";"+") | gsub("_";"/") | @base64d | fromjson)'
 }
 
-function sudoswap() {
-  local TMPFILE=tmp.$$
-  sudo mv "$1" $TMPFILE && sudo mv "$2" "$1" && sudo mv $TMPFILE "$2"
-}
+[[ -r ~/.zshrc-os ]] && source ~/.zshrc-os
 
-color()(set -o pipefail;"$@" 2> >(sed $'s,.*,\e[31m&\e[m,'>&2))
-source ~/.zshrc-os
-
-export TERM="xterm-256color"
-export LSCOLORS="exfxcxdxbxegedabagacad"
-export CLICOLOR=true
-
-export LC_ALL=en_US.UTF-8
+export CLICOLOR=1
 export LANG=en_US.UTF-8
 
-export FZF_DEFAULT_COMMAND='rg --files'
+export FZF_DEFAULT_COMMAND="rg --files --hidden --glob '!.git'"
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
 
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# Ctrl-R history, Ctrl-T files, Alt-C cd
+(( $+commands[fzf] )) && [[ -t 0 ]] && source <(fzf --zsh)
 
-source $HOME/.cargo/env
-export HOMEBREW_NO_AUTO_UPDATE=1
-
-#source /opt/homebrew/opt/chruby/share/chruby/chruby.sh
-#chruby_use "/Users/stepantubanov/.rubies/ruby-3.2.2"
-
-eval "$(starship init zsh)"
-export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+source ~/.zsh/prompt.zsh

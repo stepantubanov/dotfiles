@@ -1,0 +1,12 @@
+# Tools the configs in this repo use.
+# Install with: brew bundle --file=macos/Brewfile
+
+brew "fzf"
+brew "git"
+brew "jq"
+brew "libpq"
+brew "llvm"
+brew "node"
+brew "ripgrep"
+brew "vim"
+brew "zsh"
