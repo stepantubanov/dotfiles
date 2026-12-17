@@ -1,13 +1,13 @@
 # -------------------------------------------------------------------
 # Fast two-line prompt
 #
-#   ~/src/project main*? [rebase] 4.2s ✦1 [130]
+#   ~/src/project main* [rebase] 4.2s ✦1 [130]
 #   ❯
 #
 # - Branch is read straight from .git/HEAD (no fork), so the prompt
 #   draws immediately.
-# - `git status` runs in the background; changes (*) and untracked
-#   files (?) fill in when it finishes.
+# - `git status` runs in the background; a * for changes or untracked
+#   files fills in when it finishes.
 # - Duration is shown for commands that took 2s or more.
 # - Branch names are never evaluated (no prompt_subst).
 # -------------------------------------------------------------------
@@ -56,16 +56,15 @@ _p_find_git() {
 # Runs in the background. Prints: <branch> <flags>
 _p_git_worker() {
   builtin cd -q -- $1 2>/dev/null || return
-  local line branch= dirty= untracked=
+  local line branch= dirty=
   git --no-optional-locks status --porcelain=v2 --branch 2>/dev/null |
   while IFS= read -r line; do
     case $line in
       '# branch.head '*) branch=${line#\# branch.head } ;;
-      '? '*)             untracked='?' ;;
-      [12u]' '*)         dirty='*' ;;
+      [12u?]' '*)        dirty='*' ;;
     esac
   done
-  [[ -n $branch ]] && print -r -- "$branch $dirty$untracked"
+  [[ -n $branch ]] && print -r -- "$branch $dirty"
 }
 
 _p_git_done() {
@@ -79,7 +78,6 @@ _p_git_done() {
     [[ $b == '(detached)' ]] || _p_branch=$b
     local s=
     [[ $f == *\** ]] && s+='%F{214}*'
-    [[ $f == *\?* ]] && s+='%F{red}?'
     _p_git=${s:+ $s}
   fi
   _p_render
