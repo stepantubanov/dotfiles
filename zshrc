@@ -84,6 +84,13 @@ bindkey -M vicmd 'k'    _vi_cmd_up
 bindkey -M vicmd '^[[A' _vi_cmd_up
 bindkey -M vicmd '^[OA' _vi_cmd_up
 
+# v (command mode) or Ctrl-X Ctrl-E (insert mode) opens the command line
+# in $EDITOR; it comes back unexecuted
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey -M vicmd 'v'    edit-command-line
+bindkey -M viins '^X^E' edit-command-line
+
 unsetopt correct
 unsetopt correct_all
 

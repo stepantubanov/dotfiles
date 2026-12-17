@@ -6,6 +6,7 @@ syn cluster asmBranchLine add=asmBranchTarget
 
 hi def link asmBranchInsn Identifier
 hi def link asmBranchTarget Label
-hi def link asmDirective Special
+" Overrides the built-in link, so plain "hi link": this file runs after it
+hi link asmDirective Special
 
 syn match asmHexadecimal	"\<[0-9a-fA-F]\+[hH]\>" display

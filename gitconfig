@@ -3,7 +3,6 @@
   email = stepan773@gmail.com
 [github]
   user =
-  token =
 [alias]
   st = status
   ci = commit
@@ -16,6 +15,16 @@
   pr = pull --rebase
   dc = diff --cached
   bl = branch --sort=committerdate
+[branch]
+  sort = -committerdate
+[commit]
+  verbose = true
+[fetch]
+  prune = true
+[push]
+  autoSetupRemote = true
+[rerere]
+  enabled = true
 [diff]
   tool = vimdiff
 [difftool]
@@ -38,7 +47,3 @@
   changed = cyan bold
   untracked = yellow
   removed = red
-[commit]
-  verbose = true
-[branch]
-	sort = -committerdate

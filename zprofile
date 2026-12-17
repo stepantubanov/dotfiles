@@ -5,6 +5,8 @@
 [[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
 [[ -r ~/.cargo/env ]] && source ~/.cargo/env
 
+export EDITOR=vim VISUAL=vim
+
 export BUN_INSTALL=$HOME/.bun
 export WASMTIME_HOME=$HOME/.wasmtime
 
